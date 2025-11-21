@@ -9,6 +9,5 @@ public class Main {
                 main.show();
             }
         });
-        FIFO.run();
     }
 }

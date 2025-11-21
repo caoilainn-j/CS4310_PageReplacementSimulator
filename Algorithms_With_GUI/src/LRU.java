@@ -1,16 +1,7 @@
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Queue;
+import java.util.*;
 
 public class LRU {
-    public static void run() {
-
-        // this is just an example, should implement something to take in user input, etc. through GUI?
-        //String reference = "26924217305212957385";
-        ArrayList<Integer> reference = new ArrayList<>(Arrays.asList(4,2,1,7,9,8,3,5,2,6,8,1,0,7,2,4,1,3,5,8));
-        int frames = 3;
-
+    public static AlgorithmOutput run(ArrayList<Integer> reference, int frames) {
         ArrayList<ArrayList<Integer>> frameList = new ArrayList<>(); // 2-D ArrayList, keeps track of the frames and what pages they hold
         // queue implemented to keep track of last-referenced pages
         // queue goes from least referenced (head) to most referenced (tail)
@@ -25,7 +16,7 @@ public class LRU {
 
         int leastReferenced; // is the page referenced the least / first to get replaced
         ArrayList<Integer> currentFrames = new ArrayList<>(initial); // current frame contents
-        int faults = 0;
+        HashSet<Integer> faults = new HashSet<Integer>(); // keeps track of page faults
 
         // traverses entire reference string
         for(int i = 0; i < reference.size(); i++) {
@@ -40,12 +31,12 @@ public class LRU {
             else if (currentFrames.contains(-1)) {
                 int emptyIndex = currentFrames.indexOf(-1);
                 currentFrames.set(emptyIndex, page);
-                faults++;
+                faults.add(frameList.size());
                 pagesInQueue.add(page);
             }
             // if page cannot be found, replace the page in the frame holding the last referenced page in queue
             else if (!pagesInQueue.isEmpty()) {
-                faults++;
+                faults.add(frameList.size());
                 // check queue and determine oldest
                 leastReferenced = pagesInQueue.poll();
                 // replace the page currently in "oldest frame" with the page in reference string
@@ -66,6 +57,11 @@ public class LRU {
         }
 
         // prints number of page faults
-        System.out.println("Page faults: " + faults);
+        System.out.println("Page faults: " + faults.size());
+
+        AlgorithmOutput algorithmOutput = new AlgorithmOutput();
+        algorithmOutput.frameList = frameList;
+        algorithmOutput.faults = faults;
+        return algorithmOutput;
     }
 }
