@@ -5,6 +5,7 @@ import java.util.HashSet;
 public class Optimal {
     public static AlgorithmOutput run(ArrayList<Integer> reference, int frames) {
         ArrayList<ArrayList<Integer>> frameList = new ArrayList<>(); // 2-D ArrayList, keeps track of the frames and what pages they hold
+        ArrayList<ArrayList<Integer>> credit = new ArrayList<>();
 
         // initialize T=0 all ArrayLists to invalid values (no page will have a value of -1)
         ArrayList<Integer> initial = new ArrayList<>();
@@ -12,6 +13,7 @@ public class Optimal {
             initial.add(-1);
         }
         frameList.add(initial);
+        credit.add(initial);
 
         ArrayList<Integer> currentFrames = new ArrayList<>(initial); // the current frames
 
@@ -22,6 +24,7 @@ public class Optimal {
         // traverses entire reference string
         for(int i = 0; i < reference.size(); i++) {
             int page = reference.get(i); // new page to be referenced
+            credit.add(new ArrayList<>(credit.get(credit.size() - 1)));
 
             // if page to be referenced is in frame, continue on
             if (currentFrames.contains(page)) {
@@ -32,6 +35,7 @@ public class Optimal {
                 faults.add(frameList.size());
                 int emptyIndex = currentFrames.indexOf(-1);
                 currentFrames.set(emptyIndex, page);
+                credit.get(credit.size() - 1).set(emptyIndex, i);
             }
             else {
                 faults.add(frameList.size());
@@ -51,6 +55,8 @@ public class Optimal {
                     if (nextUse == -1) {
                         furthestOut = j;
                         break;
+                    } else {
+                        credit.get(credit.size() - 1).set(j, nextUse);
                     }
 
                     if (nextUse > indexOfFurthestOut) {
@@ -59,12 +65,14 @@ public class Optimal {
                     }
                 }
 
+                credit.get(credit.size() - 1).set(furthestOut, i);
                 currentFrames.set(furthestOut, page);
             }
 
             frameList.add(new ArrayList<>(currentFrames));
         }
 
+        /*
         for (int i = 0; i < frameList.size(); i++) {
             for (int j = 0; j < frameList.get(i).size(); j++) {
                 System.out.print(frameList.get(i).get(j));
@@ -72,12 +80,15 @@ public class Optimal {
             System.out.println();
         }
 
+
         // prints number of page faults
         System.out.println("Page faults: " + faults.size());
+        */
 
         AlgorithmOutput algorithmOutput = new AlgorithmOutput();
         algorithmOutput.frameList = frameList;
         algorithmOutput.faults = faults;
+        algorithmOutput.credit = credit;
         return algorithmOutput;
     }
 }

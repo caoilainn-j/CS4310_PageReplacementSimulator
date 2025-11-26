@@ -2,6 +2,8 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -28,7 +30,7 @@ public class MainWindow {
         window.add(referenceFieldTitle);
 
         JTextField referenceField = new JTextField("3,2,4,3,1,2,4,3", 20);
-        referenceField.setBounds(PADDING, PADDING, PADDING * 20, PADDING / 2);
+        referenceField.setBounds(PADDING, PADDING, WIDTH - PADDING * 2, PADDING / 2);
         window.add(referenceField);
 
         // input number of frames
@@ -68,15 +70,14 @@ public class MainWindow {
 
 
         runButton.addActionListener(new ActionListener() {
-            JPanel outputGridPanel;
+            JScrollPane outputScrollPane;
 
             @Override
             public void actionPerformed(ActionEvent e) {
-                // output grid
-                if (outputGridPanel != null) {
-                    window.remove(outputGridPanel);
+                // output pane
+                if (outputScrollPane != null) {
+                    window.remove(outputScrollPane);
                 }
-                outputGridPanel = new JPanel();
 
                 int numFrames = Integer.parseInt(numFramesSpinner.getValue().toString());
                 String[] referenceStringArray = referenceField.getText().split(",");
@@ -90,21 +91,22 @@ public class MainWindow {
                 }
 
                 ArrayList<ArrayList<Integer>> frameList;
+                ArrayList<ArrayList<Integer>> credit;
                 HashSet<Integer> faults;
-                if (selectFIFOButton.isSelected()) {
-                    AlgorithmOutput algorithmOutput = FIFO.run(reference, numFrames);
-                    frameList = algorithmOutput.frameList;
-                    faults = algorithmOutput.faults;
-                } else if  (selectLRUButton.isSelected()) {
-                    AlgorithmOutput algorithmOutput = LRU.run(reference, numFrames);
-                    frameList = algorithmOutput.frameList;
-                    faults = algorithmOutput.faults;
-                } else {
-                    AlgorithmOutput algorithmOutput = Optimal.run(reference, numFrames);
-                    frameList = algorithmOutput.frameList;
-                    faults = algorithmOutput.faults;
-                }
+                AlgorithmOutput algorithmOutput;
 
+                if (selectFIFOButton.isSelected()) {
+                    algorithmOutput = FIFO.run(reference, numFrames);
+                } else if  (selectLRUButton.isSelected()) {
+                    algorithmOutput = LRU.run(reference, numFrames);
+                } else {
+                    algorithmOutput = Optimal.run(reference, numFrames);
+                }
+                frameList = algorithmOutput.frameList;
+                faults = algorithmOutput.faults;
+                credit =  algorithmOutput.credit;
+
+                JPanel outputGridPanel = new JPanel();
                 outputGridPanel.setLayout(new GridLayout(numFrames + 3, frameList.size() + 1));
                 outputGridPanel.setBounds(PADDING, PADDING * 3, WIDTH - PADDING * 2, numFrames * 25);
 
@@ -128,7 +130,7 @@ public class MainWindow {
                 }
 
                 // request
-                JLabel requestLabelCell = new JLabel("RC");
+                JLabel requestLabelCell = new JLabel("RS");
                 requestLabelCell.setHorizontalAlignment(SwingConstants.CENTER);
                 requestLabelCell.setBorder(BorderFactory.createLineBorder(Color.GRAY));
                 requestLabelCell.setOpaque(true);
@@ -154,7 +156,52 @@ public class MainWindow {
                     outputGridPanel.add(frameLabelCell);
 
                     for (int j = 0; j < frameList.size(); j++) {
-                        JLabel cell = new JLabel(frameList.get(j).get(i).toString());
+                        String cellText = frameList.get(j).get(i).toString();
+                        //String cellText = credit.get(j).get(i).toString();
+                        JLabel cell;
+                        Color defaultColor;
+                        if (!cellText.equals("-1")) {
+                            cell = new JLabel(cellText);
+                            cell.setOpaque(true);
+                            if (j > 0 && !cellText.equals(frameList.get(j-1).get(i).toString())) {
+                                defaultColor = Color.YELLOW;
+                            } else {
+                                defaultColor = Color.WHITE;
+                            }
+                        } else {
+                            cell = new JLabel("");
+                            cell.setOpaque(true);
+                            defaultColor = Color.DARK_GRAY;
+                        }
+                        cell.setBackground(defaultColor);
+
+                        final int currentCell = outputGridPanel.getComponentCount() - 1;
+                        final int iLocation = i;
+                        final int jLocation = j;
+
+                        cell.addMouseListener(new MouseAdapter() {
+                            @Override
+                            public void mouseEntered(MouseEvent e) {
+                                Component creditCell = outputGridPanel.getComponent(currentCell + credit.get(jLocation).get(iLocation) - (jLocation) + 2);
+
+                                if (creditCell instanceof JLabel) {
+                                    creditCell.setBackground(((JLabel) creditCell).getBackground().darker());
+                                }
+
+                                cell.setBackground(defaultColor.darker());
+                            }
+                            @Override
+                            public void mouseExited(MouseEvent e) {
+                                Component creditCell = outputGridPanel.getComponent(currentCell + credit.get(jLocation).get(iLocation) - (jLocation) + 2);
+
+                                if (creditCell instanceof JLabel) {
+                                    creditCell.setBackground(((JLabel) creditCell).getBackground().brighter());
+                                }
+
+                                cell.setBackground(defaultColor);
+                            }
+                        });
+
                         cell.setHorizontalAlignment(SwingConstants.CENTER);
                         cell.setBorder(BorderFactory.createLineBorder(Color.GRAY));
                         outputGridPanel.add(cell);
@@ -171,7 +218,7 @@ public class MainWindow {
                 outputGridPanel.add(faultsLabelCell);
 
                 for (int i = 0; i < frameList.size(); i++) {
-                    JLabel cell = new JLabel(faults.contains(i) ? "*" : "");
+                    JLabel cell = new JLabel(faults.contains(i) ? "!" : "");
                     cell.setHorizontalAlignment(SwingConstants.CENTER);
                     cell.setBorder(BorderFactory.createLineBorder(Color.GRAY));
                     cell.setOpaque(true);
@@ -180,7 +227,11 @@ public class MainWindow {
                     outputGridPanel.add(cell);
                 }
 
-                window.add(outputGridPanel);
+                // make output scrollable
+                outputScrollPane = new JScrollPane(outputGridPanel);
+                outputScrollPane.setBounds(PADDING, PADDING * 3, WIDTH - PADDING * 2, HEIGHT - PADDING * 5);
+                window.add(outputScrollPane);
+
                 window.revalidate();
                 window.repaint();
             }
